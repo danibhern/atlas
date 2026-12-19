@@ -1,46 +1,169 @@
-# Bienvenido/a
+# Atlas · Sistema de Gestión Empresarial
 
-Este proyecto fue desarrollado para la asignatura ISY1102 - Calidad y seguridad en el desarrollo de software. En este repositorio se incluye un Frontend y Backend asociados al Caso A de la asignatura llamado "Sistema de Gestión Atlas".
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?style=flat&logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=flat&logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat&logo=docker&logoColor=white)
+![Jest](https://img.shields.io/badge/Jest-Cobertura%20%2F%20Tests-C21325?style=flat&logo=jest&logoColor=white)
+![SonarQube](https://img.shields.io/badge/SonarQube-Quality_Gate-F3702A?style=flat&logo=sonarqube&logoColor=white)
 
-Este software permitirá a usuarios registrados (por empresas) gestionar clientes, contratos y documentos asociados, administrar usuarios y roles internos de la empresa, auditar acciones, y garantizar cumplimiento de normativa de protección de datos y estándares de seguridad. Debe ser accesible desde desktop, tablets y móviles, con especial atención a la usabilidad para adultos mayores.
+Sistema de gestión empresarial (**Caso A · ISY1102 · Calidad y seguridad en el
+desarrollo de software**). Permite a usuarios registrados (por empresas)
+gestionar clientes, contratos y documentos asociados, administrar usuarios y
+roles internos, auditar acciones y garantizar el cumplimiento de normativa de
+protección de datos y estándares de seguridad.
 
-Este proyecto está pensando para ser utilizado de las siguientes maneras:
- - Podrás inicializar el backend y frontend por separado y según tu lo requieras
- - Podrás efectuar análisis de código estático para frontend y backend.
- - Podrás efectuar análisis de código dinámico al levantar ambos servicios.
- - Utilizar docker en lugar de levantar manualmente cada servicio ya que se incluye una imagen para el proyecto completo que inicializa y configura cada elemento del software construido.
- 
+> 🎓 **Proyecto académico (ISY1102).** El backend fue construido
+> **intencionalmente vulnerable** para practicar análisis estático (SAST),
+> dinámico (DAST), análisis de dependencias (SCA) y hardening.
 
-## Estructura
+---
 
-Abre el proyecto mediante terminal o editor de código de preferencia Visual Studio Code. El software tiene la siguiente estructura de carpetas y archivos
- 
+## 🏗️ Arquitectura
+
+Monorepo con frontend y backend independientes orquestados por Docker:
+
 ```
-root
-	|/BACKEND
-	|/FRONTEND
-	|.env
-	|.gitignore
-	|docker-compose.yml
-	|package.json
-	|README.md
+┌─────────────────────────┐        ┌─────────────────────────┐
+│  FRONTEND (React 19)    │  HTTP  │  BACKEND (Node + Express)│
+│  MUI + Tailwind + Vite  │ ─────▶ │  API REST + JWT + Swagger│
+│  Nginx (prod)           │        │  Multer (uploads)        │
+└─────────────────────────┘        └───────────┬─────────────┘
+                                               │
+                                               ▼
+                                    ┌─────────────────────┐
+                                    │  PostgreSQL 15      │
+                                    │  (volumen persistente)│
+                                    │  dump-atlas          │
+                                    └─────────────────────┘
 ```
-En el archivo `.env` se definen las variables de entorno que utilizará docker al momento de crear las imágenes, por lo que puedes modificarlas en el caso de tener otros servicios corriendo en tu equipo que utilicen los mismos puertos.
 
-1. JWT_SECRET: `0d1d8132f0fde5beabb417b434ff10f1cae8635a461686b0f46ac9c2bbfbd0e8` Llave utilizada para cifrar y generar los tokens de sesión
-2. PORT_POSTGRES: `15432` Puerto expuesto que utilizará tu equipo para permitir acceder a la conexión a la base de datos
-3. PORT_BACKEND: `4450` Puerto expuesto que utilizará tu equipo para acceder a la API
-4. PORT_FRONTEND: `3350` Puerto expuesto que utilizará tu equipo para acceder al cliente - frontend
+- **Frontend:** SPA en React 19 + Vite con MUI, servida por Nginx en producción.
+- **Backend:** API REST en Node/Express con autenticación JWT, roles, subida de
+  documentos (Multer) y documentación Swagger.
+- **Base de datos:** PostgreSQL 15 en contenedor, inicializada con dump SQL y
+  healthcheck.
 
-## Inicialización con Docker
-Abre la terminal y situate en la raíz del proyecto y ejecuta el comando:
+---
 
-1. Ejecuta `docker-compose up -d` para levantar todos los servicios
-2. El frontend estará disponible en `http://localhost:3350` (o el puerto configurado en .env)
-3. El backend estará disponible en `http://localhost:4450` (o el puerto configurado en .env)
-4. La base de datos estará disponible para conectarse mediante:
-	4.1 Host: `localhost`
-	4.2 Port: `15432 `(o el configurado en .env)
-	4.3 Database: `atlas`
-	4.4 Nombre de usuario: `postgres`
-	4.5 Contraseña: `postgres`
+## 📁 Estructura
+
+```
+atlas/
+├── BACKEND/
+│   ├── src/          # API Express (app.js, rutas: auth, roles, ...)
+│   ├── tests/        # Pruebas Jest + cobertura
+│   ├── sql/          # dump-atlas.sql + init-db.sh
+│   ├── uploads/      # Archivos subidos (se excluyen del repo)
+│   ├── Dockerfile
+│   └── package.json
+├── FRONTEND/
+│   ├── src/          # SPA React (componentes, páginas, hooks)
+│   ├── public/
+│   ├── nginx.conf    # Config de Nginx para producción
+│   ├── Dockerfile
+│   └── package.json
+├── docker-compose.yml
+├── Jenkinsfile       # Pipeline DevSecOps (ISY1102)
+├── sonar-project.properties  # Config de SonarQube
+└── package.json      # Scripts raíz (install/start)
+```
+
+---
+
+## 🛠️ Stack tecnológico
+
+| Capa | Tecnología |
+|---|---|
+| Frontend | React 19 · Vite · MUI 7 · Tailwind · React Router · Axios · React Hook Form |
+| Backend | Node.js · Express 4 · JWT (jsonwebtoken) · Multer · Swagger UI · Morgan |
+| Base de datos | PostgreSQL 15 |
+| DevOps | Docker · Docker Compose · Nginx · Jenkins · SonarQube |
+| Calidad | Jest (cobertura) · ESLint · SAST/SCA/DAST · Quality Gate |
+
+![Express](https://img.shields.io/badge/Express-4-000000?style=flat&logo=express&logoColor=white)
+![JWT](https://img.shields.io/badge/JWT-auth-D63AFF?style=flat&logo=jsonwebtokens&logoColor=white)
+
+---
+
+## 🚀 Instalación y ejecución
+
+### Con Docker (recomendado)
+
+```bash
+# 1. Clonar y entrar
+git clone https://github.com/danibhern/atlas.git
+cd atlas
+
+# 2. Crear el archivo .env (ver valores por defecto abajo)
+
+# 3. Levantar todos los servicios
+docker compose up -d
+```
+
+| Servicio | URL / Acceso |
+|---|---|
+| Frontend | `http://localhost:3350` |
+| Backend (API) | `http://localhost:4450` |
+| PostgreSQL | `localhost:15432` · DB `atlas` · user `postgres` / pass `postgres` |
+
+### Variables de entorno (`.env`)
+
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `JWT_SECRET` | *(definir una)* | Llave para firmar tokens de sesión |
+| `PORT_POSTGRES` | `15432` | Puerto expuesto de la BD |
+| `PORT_BACKEND` | `4450` | Puerto expuesto de la API |
+| `PORT_FRONTEND` | `3350` | Puerto expuesto del cliente |
+
+> ⚠️ **Nunca subas el `.env` real al repositorio** (ya está en `.gitignore`).
+> La `JWT_SECRET` mostrada en el README original debe considerarse comprometida
+> y rotarla si se reutiliza en algún entorno.
+
+### Manual (sin Docker)
+
+```bash
+npm run install    # instala dependencias de backend y frontend
+
+npm run start-backend   # API en http://localhost:4000
+npm run start-frontend  # cliente en http://localhost:5173 (vite dev)
+```
+
+---
+
+## ✅ Calidad y pruebas
+
+```bash
+# Backend (cobertura Jest)
+cd BACKEND && npm test
+
+# Lint del frontend
+cd FRONTEND && npm run lint
+
+# SCA (falla si hay vulnerabilidades críticas)
+cd BACKEND && npm run audit:gate
+```
+
+El pipeline de Jenkins (`Jenkinsfile`) ejecuta: checkout → build → tests +
+cobertura → SAST/SCA en paralelo → (Quality Gate SonarQube opcional) → imagen
+Docker → deploy staging → smoke test.
+
+### SonarQube (opcional)
+
+Configurado en `sonar-project.properties`. Para habilitarlo, pasa el parámetro
+`EJECUTAR_SONARQUBE=true` al pipeline.
+
+---
+
+## 🔐 Seguridad
+
+- Autenticación con **JWT** y control de **roles internos** por empresa.
+- Subida de documentos restringida (**Multer**).
+- El backend contiene vulnerabilidades **intencionales** para práctica de
+  seguridad ofensiva/defensiva (ISY1102); en producción deben corregirse.
+
+---
+
+## 📄 Licencia
+
+MIT — ver archivo [LICENSE](LICENSE) si se agrega.
